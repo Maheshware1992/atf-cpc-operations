@@ -638,12 +638,8 @@ select option{background:var(--steel);color:var(--white)}
   <!-- Controls -->
   <div style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap">
     <select id="inv-comp-filter" onchange="renderInventory()" style="flex:1;background:var(--iron);border:1.5px solid var(--slate);border-radius:var(--r);padding:8px 10px;font-family:'Inter',sans-serif;font-size:12px;color:var(--white);-webkit-appearance:none;min-width:120px">
-      <option value="">All Components</option>
-      <option>A506 Body</option><option>A506 Cover</option>
-      <option>A897 Body</option><option>A897 Shaft</option>
-      <option>A944</option><option>B128</option>
-      <option>B487</option><option>B493</option>
-    </select>
+            <option value="">All Components</option>
+          </select>
     <select id="inv-site-filter" onchange="renderInventory()" style="flex:1;background:var(--iron);border:1.5px solid var(--slate);border-radius:var(--r);padding:8px 10px;font-family:'Inter',sans-serif;font-size:12px;color:var(--white);-webkit-appearance:none;min-width:100px">
       <option value="">All Locations</option>
       <option value="office">ATF Office</option>
@@ -1309,14 +1305,6 @@ function fmt(sheet,cols){sheet.getRange(1,1,1,cols).setFontWeight('bold').setBac
           <label>Select Component to manage tools</label>
           <select id="toolMasterComp" onchange="renderToolMasterList()">
             <option value="">— Select Component —</option>
-            <option>A506 Body</option>
-            <option>A506 Cover</option>
-            <option>A897 Body</option>
-            <option>A897 Shaft</option>
-            <option>A944</option>
-            <option>B128</option>
-            <option>B487</option>
-            <option>B493</option>
           </select>
         </div>
       </div>
@@ -1355,12 +1343,8 @@ function fmt(sheet,cols){sheet.getRange(1,1,1,cols).setFontWeight('bold').setBac
           <div class="fg">
             <label>Component</label>
             <select id="tmComp">
-              <option value="">— Select —</option>
-              <option>A506 Body</option><option>A506 Cover</option>
-              <option>A897 Body</option><option>A897 Shaft</option>
-              <option>A944</option><option>B128</option>
-              <option>B487</option><option>B493</option>
-            </select>
+            <option value="">— Select —</option>
+          </select>
           </div>
         </div>
         <button onclick="addToolCode()" style="width:100%;padding:10px;background:linear-gradient(135deg,#4c1d95,#7c3aed);border:none;border-radius:var(--r);color:#fff;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:.5px;cursor:pointer;margin-top:4px">🔧 ADD TOOL CODE</button>
@@ -1529,12 +1513,8 @@ function fmt(sheet,cols){sheet.getRange(1,1,1,cols).setFontWeight('bold').setBac
       <div class="fg" style="margin-bottom:10px">
         <label>Filter by Component</label>
         <select id="priceCompFilter" onchange="renderPriceList()" style="background:var(--iron);border:1.5px solid var(--slate);border-radius:var(--r);padding:8px 10px;font-family:'Inter',sans-serif;font-size:13px;color:var(--white);-webkit-appearance:none">
-          <option value="">All Components</option>
-          <option>A897 Shaft</option><option>B128</option>
-          <option>A506 Body</option><option>A506 Cover</option>
-          <option>A897 Body</option><option>A944</option>
-          <option>B493</option><option>B487</option>
-        </select>
+            <option value="">All Components</option>
+          </select>
       </div>
       <div id="priceList" style="max-height:400px;overflow-y:auto;margin-bottom:8px"></div>
       <div style="font-size:10px;color:var(--fog);text-align:center">Tap any price field to edit · Saves immediately</div>
@@ -1664,6 +1644,7 @@ function getSiteData(){
 
 function saveSiteData(data){
   localStorage.setItem('atf_cpc_sites',JSON.stringify(data));
+  refreshComponentDropdowns();
 }
 
 function getSupervisors(){
@@ -2038,6 +2019,7 @@ window.onload = () => {
   tcStickyData.date = today;
   populateSiteDropdown();
   populateSupervisorDropdown();
+  refreshComponentDropdowns();
   loadCPCSettings();
   // Apply active production plan to tool planning data
   const activePlan = getActiveProdPlan();
@@ -3012,6 +2994,42 @@ function getToolCodes(){
   } catch(e){ return defaults; }
 }
 
+// Include site components before their first tool is registered, and retain
+// tool-only legacy components so existing masters remain accessible.
+function getComponentNames(){
+  const names = new Set(Object.keys(getToolCodes()));
+  Object.values(getSiteData()).forEach(site=>{
+    Object.keys(site.components||{}).forEach(comp=>names.add(comp));
+  });
+  return [...names].sort((a,b)=>a.localeCompare(b));
+}
+
+function refreshComponentDropdowns(){
+  const names = getComponentNames();
+  ['toolMasterComp','tmComp','priceCompFilter','inv-comp-filter'].forEach(id=>{
+    const select = document.getElementById(id);
+    if(!select) return;
+    const current = select.value;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = id==='toolMasterComp' ? '— Select Component —'
+      : id==='tmComp' ? '— Select —' : 'All Components';
+    select.replaceChildren(placeholder);
+    names.forEach(comp=>{
+      const option = document.createElement('option');
+      option.value = comp;
+      option.textContent = comp;
+      select.appendChild(option);
+    });
+    select.value = names.includes(current) ? current : '';
+  });
+}
+
+function saveToolCodes(data){
+  localStorage.setItem('atf_tool_codes',JSON.stringify(data));
+  refreshComponentDropdowns();
+}
+
 function addToolCode(){
   const code    = document.getElementById('tmCode').value.trim();
   const name    = document.getElementById('tmName').value.trim();
@@ -3913,6 +3931,7 @@ function clearAllTestData(){
 }
 
 function renderSettings(){
+  refreshComponentDropdowns();
   updateCPCBanner();
   renderSupervisorList();
   renderSiteManagement();
@@ -4060,8 +4079,11 @@ function removeSite(siteId){
 function openAddComponentModal(siteId){
   const siteData = getSiteData();
   const site = siteData[siteId];
-  const comp = prompt(`Add new component to ${site.name}\nEnter component name (e.g. C229):`);
+  const comp = (prompt(`Add new component to ${site.name}\nEnter component name (e.g. C229):`)||'').trim();
   if(!comp) return;
+  if(Object.keys(site.components||{}).some(name=>name.toLowerCase()===comp.toLowerCase())){
+    showToast('Component already exists — use + Machine to add machines','err');return;
+  }
   const mcsRaw = prompt(`Enter machine numbers for ${comp}\n(comma separated, e.g. 201 FRD, 202 Brother):`);
   if(!mcsRaw) return;
   const machines = mcsRaw.split(',').map(m=>{
