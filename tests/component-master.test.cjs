@@ -21,7 +21,7 @@ const context=vm.createContext({
  showToast:()=>{},renderSiteManagement:()=>{},populateSiteDropdown:()=>{},renderToolMasterList:()=>{},
  prompt:()=>prompts.shift()
 });
-const names=['getSiteData','saveSiteData','getDefaultToolCodes','getToolCodes','getComponentNames','refreshComponentDropdowns','saveToolCodes','addNewSite','openAddComponentModal','addToolCode'];
+const names=['getSharedMaster','getSiteData','saveSiteData','getDefaultToolCodes','getToolCodes','getComponentNames','refreshComponentDropdowns','saveToolCodes','addNewSite','openAddComponentModal','addToolCode'];
 // Function declarations end before the next function; avoid intervening top-level initialization.
 for(const name of names){let code=source(name); if(name==='getSiteData')code=code.slice(0,code.indexOf('\n}')+2);vm.runInContext(code,context);}
 const call=(code)=>vm.runInContext(code,context);
