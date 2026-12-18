@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>CPC Management and Owner Review</title><link rel="stylesheet" href="assets/management.css"></head><body><main>
+<header><a href="./">← Daily operations</a><h1>CPC Management</h1><p>Shared masters for plants, components, machines and tools.</p></header>
+<p id="message" role="status"></p>
+<section id="connection"><h2>Connect to the CPC spreadsheet</h2><label>Google Apps Script deployment URL<input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label><button id="connect">Check connection</button><p id="connection-status"></p></section>
+<section id="login-panel" hidden><h2>Manager and Owner sign-in</h2><p>Use your Accurate Tools Microsoft account. Daily supervisors do not need to enter this area.</p><button id="login" disabled>Sign in with Microsoft</button></section>
+<section id="identity" hidden><p id="who"></p><button id="refresh">Refresh shared masters</button> <button id="logout">Sign out of Management</button><p>Management sessions last up to 15 minutes. Sign out also clears the local Microsoft app cache; it does not sign you out of Office.</p></section>
+<section id="pending-panel" hidden><h2>Unconfirmed save</h2><p>Retry this exact request before making another change. It may already have reached the spreadsheet.</p><pre id="pending-preview"></pre><button id="retry-save">Retry the same save</button></section>
+<section id="bootstrap" hidden><h2>One-time opening master import — Owner only</h2><p>On the browser containing your verified sites and tools, open Daily operations → Settings → Mahesh → Export this browser’s masters. This export excludes logs, prices and PINs. Select that JSON file here.</p><input id="import-file" type="file" accept="application/json,.json"><pre id="import-preview"></pre><label><input id="import-confirm" type="checkbox"> I reviewed these opening masters and confirm publication to the team.</label><button id="import-button" disabled>Publish opening masters</button></section>
+<div id="workspace" hidden>
+<section><h2>Master changes</h2><p id="revision"></p><p>Names and codes identify existing history. Add a new identity when the part changes; deactivate old records instead of deleting them. A component name currently shares one tool list across all plants using that name.</p>
+<form id="change-form">
+<label>Action<select id="action"><option value="site_add">Add plant with first component</option><option value="component_add">Add component to plant</option><option value="machine_add">Add machines to component</option><option value="tool_add">Add tool</option><option value="tool_update">Update tool details / standard life</option><option value="supervisor_add">Add supervisor</option></select></label>
+<div id="plant-fields"><label>New plant ID<input id="site-id" placeholder="e.g. highway-roop"></label><label>Plant display name<input id="site-name" placeholder="Highway Roop"></label></div>
+<label id="site-field">Existing plant<select id="site-select"></select></label>
+<label id="component-field">Existing component<select id="component-select"></select></label>
+<label id="new-component-field">New component name<input id="component-name" placeholder="Connection Block"></label>
+<label id="machines-field">Machines — one per line, number | type<textarea id="machines" rows="3" placeholder="HR01 | VMC&#10;HR02 | CNC"></textarea></label>
+<div id="tool-fields"><label>SAP / tool code<input id="tool-code"></label><label>Tool description<input id="tool-name"></label><label>Operation<input id="operation"></label><label>Make / grade<input id="make"></label><label>Standard life (pcs; leave blank if unknown)<input id="life" type="number" min="0" max="1000000000"></label></div>
+<label id="supervisor-field">Supervisor name<input id="supervisor-name"></label>
+<button type="submit">Review change</button></form>
+<pre id="change-preview"></pre><button id="save-change" hidden>Confirm and save reviewed change</button><p id="retry-note"></p></section>
+<section><h2>Current master register</h2><label>Search plant, component or SAP/tool code<input id="master-search" type="search"></label><div id="register"></div></section>
+</div>
+<section id="owner-review" hidden><h2>Owner review</h2><p>Entries received by the connected Google spreadsheet. Date ranges cover up to 31 days. “No entries” does not imply a missed shift without an agreed shift schedule.</p><form id="review-form"><label>From<input id="from" type="date" required></label><label>To<input id="to" type="date" required></label><button>Load operating review</button></form><div id="review-results"></div><h3>Last 100 master changes</h3><div id="audit"></div></section>
+<footer><p>Opening import and shared-master publication require the updated Apps Script backend. The existing daily-entry and office workflow modules remain separate.</p></footer>
+</main><script src="assets/management.js"></script></body></html>

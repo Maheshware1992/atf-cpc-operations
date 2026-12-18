@@ -1012,6 +1012,11 @@ select option{background:var(--steel);color:var(--white)}
 <div id="pane-settings" class="pane">
 
   <!-- PIN LOCK SCREEN -->
+<div style="padding:12px;margin:10px;border:1px solid var(--slate);border-radius:8px">
+  <a href="management.html" style="color:var(--amber)">CPC Management · Manager setup and Owner review</a>
+  <p id="sharedMasterStatus" style="font-size:12px;margin:8px 0">Site and tool masters: this browser until shared setup is enabled.</p>
+  <button onclick="refreshSharedMasters(true)">Refresh shared masters</button>
+</div>
   <div id="settingsLock" style="text-align:center;padding:40px 20px 30px">
     <div style="font-size:48px;margin-bottom:12px">🔒</div>
     <div style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;color:var(--white);margin-bottom:6px">Settings — Restricted</div>
@@ -1092,6 +1097,10 @@ select option{background:var(--steel);color:var(--white)}
 
   <!-- MAHESH FULL CONTENT -->
   <div id="settingsContent" style="display:none">
+    <div style="padding:14px;border:1px solid var(--slate);margin:10px 0">
+      <p>Before shared publication, export the masters saved in this browser for Owner review. Keep the JSON file private to your team.</p>
+      <button onclick="exportLocalMasters()">Export this browser’s masters</button>
+    </div>
 
   <!-- Connection status -->
   <div id="cpcConnBanner" style="border-radius:var(--r);padding:10px 13px;margin-bottom:12px;font-size:11px;line-height:1.6;border:1px solid var(--slate);background:var(--steel);color:var(--fog)">
@@ -1279,7 +1288,7 @@ function fmt(sheet,cols){sheet.getRange(1,1,1,cols).setFontWeight('bold').setBac
   </div>
 
   <!-- SUPERVISOR MANAGEMENT -->
-  <div class="card">
+  <div class="card" data-local-master>
     <div class="card-hdr"><span class="ch-icon">👷</span><span class="ch-title">SUPERVISOR LIST</span><span class="ch-tag">Manage anytime</span></div>
     <div class="card-body">
       <div style="font-size:11px;color:var(--fog);margin-bottom:10px;line-height:1.5">Add or remove supervisors. These names appear in the shift log dropdown. Update whenever your team changes.</div>
@@ -1292,7 +1301,7 @@ function fmt(sheet,cols){sheet.getRange(1,1,1,cols).setFontWeight('bold').setBac
   </div>
 
   <!-- TOOL CODE MASTER -->
-  <div class="card">
+  <div class="card" data-local-master>
     <div class="card-hdr"><span class="ch-icon">🔧</span><span class="ch-title">TOOL CODE MASTER</span><span class="ch-tag">Mahesh manages</span></div>
     <div class="card-body">
       <div style="font-size:11px;color:var(--fog);margin-bottom:12px;line-height:1.6">
@@ -1353,7 +1362,7 @@ function fmt(sheet,cols){sheet.getRange(1,1,1,cols).setFontWeight('bold').setBac
   </div>
 
   <!-- CPC SITE MANAGEMENT -->
-  <div class="card">
+  <div class="card" data-local-master>
     <div class="card-hdr"><span class="ch-icon">🏭</span><span class="ch-title">CPC SITES & MACHINES</span><span class="ch-tag">Add new sites anytime</span></div>
     <div class="card-body">
       <div style="font-size:11px;color:var(--fog);margin-bottom:12px;line-height:1.6">
@@ -1637,17 +1646,22 @@ let dashDate    = new Date().toISOString().split('T')[0];
 
 // Dynamic site data — starts with built-in, user can extend
 function getSiteData(){
+  const shared = getSharedMaster();
+  if(shared) return shared.sites;
   const saved = localStorage.getItem('atf_cpc_sites');
   if(saved) return JSON.parse(saved);
   return SITE_DATA; // default built-in
 }
 
 function saveSiteData(data){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   localStorage.setItem('atf_cpc_sites',JSON.stringify(data));
   refreshComponentDropdowns();
 }
 
 function getSupervisors(){
+  const shared = getSharedMaster();
+  if(shared) return shared.supervisors;
   const saved = localStorage.getItem('atf_cpc_supervisors');
   if(saved) return JSON.parse(saved);
   return ['Gopal Das','Gautam Tayde','Prashant','Kamlesh','Sinchal','Vijay'];
@@ -2026,6 +2040,7 @@ window.onload = () => {
   if(activePlan && activePlan.qty) updateToolPlanningFromProd(activePlan.qty);
   renderDashboard();
   startSyncMonitor();
+  refreshSharedMasters();
 };
 
 function populateSiteDropdown(){
@@ -2974,6 +2989,8 @@ function getDefaultToolCodes(){
 }
 
 function getToolCodes(){
+  const shared = getSharedMaster();
+  if(shared) return shared.tools;
   // Always start with defaults — merge with any user additions from localStorage
   const defaults = getDefaultToolCodes();
   const saved = localStorage.getItem('atf_tool_codes');
@@ -3026,11 +3043,13 @@ function refreshComponentDropdowns(){
 }
 
 function saveToolCodes(data){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   localStorage.setItem('atf_tool_codes',JSON.stringify(data));
   refreshComponentDropdowns();
 }
 
 function addToolCode(){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   const code    = document.getElementById('tmCode').value.trim();
   const name    = document.getElementById('tmName').value.trim();
   const op      = document.getElementById('tmOperation').value.trim();
@@ -3075,6 +3094,7 @@ function renderToolMasterList(){
 }
 
 function removeToolCode(comp,idx){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   const data = getToolCodes();
   if(!data[comp]) return;
   if(!confirm('Remove '+data[comp][idx].code+' from '+comp+'?')) return;
@@ -3795,7 +3815,8 @@ function saveSupUrl(){
   cpcSettings.sheetsUrl=url;
   localStorage.setItem('atf_cpc_settings',JSON.stringify(cpcSettings));
   updateSupBanner();updateCPCBanner();
-  showToast('✅ Connected successfully','ok');
+  refreshSharedMasters();
+  showToast('✅ Connection URL saved','ok');
 }
 
 function changePin(){
@@ -3931,6 +3952,7 @@ function clearAllTestData(){
 }
 
 function renderSettings(){
+  updateSharedMasterControls();
   refreshComponentDropdowns();
   updateCPCBanner();
   renderSupervisorList();
@@ -3955,6 +3977,7 @@ function saveCPCSheetUrl(){
   cpcSettings.sheetsUrl = document.getElementById('cpcSheetsUrl').value.trim();
   localStorage.setItem('atf_cpc_settings',JSON.stringify(cpcSettings));
   updateCPCBanner();
+  refreshSharedMasters();
   showToast('✅ URL saved','ok');
 }
 
@@ -3999,6 +4022,7 @@ function renderSupervisorList(){
 }
 
 function addSupervisor(){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   const name = document.getElementById('newSupName').value.trim();
   if(!name){showToast('Enter supervisor name','err');return;}
   const sups = getSupervisors();
@@ -4012,6 +4036,7 @@ function addSupervisor(){
 }
 
 function removeSupervisor(idx){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   const sups = getSupervisors();
   if(!confirm('Remove '+sups[idx]+'?')) return;
   sups.splice(idx,1);
@@ -4045,6 +4070,7 @@ function renderSiteManagement(){
 }
 
 function addNewSite(){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   const id   = document.getElementById('newSiteId').value.trim().replace(/\s/g,'');
   const name = document.getElementById('newSiteName').value.trim();
   const comp = document.getElementById('newSiteComp').value.trim();
@@ -4067,6 +4093,7 @@ function addNewSite(){
 }
 
 function removeSite(siteId){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   if(!confirm('Remove this site and all its machine data from the app?\n\nExisting shift logs will be kept.')) return;
   const siteData = getSiteData();
   delete siteData[siteId];
@@ -4077,6 +4104,7 @@ function removeSite(siteId){
 }
 
 function openAddComponentModal(siteId){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   const siteData = getSiteData();
   const site = siteData[siteId];
   const comp = (prompt(`Add new component to ${site.name}\nEnter component name (e.g. C229):`)||'').trim();
@@ -4099,6 +4127,7 @@ function openAddComponentModal(siteId){
 }
 
 function openAddMachineModal(siteId,comp){
+  if(getSharedMaster()){showToast('Manage shared masters through CPC Management','err');return;}
   const siteData = getSiteData();
   const mcsRaw = prompt(`Add machines to ${comp} at ${siteData[siteId].name}\nEnter machine numbers (comma separated, e.g. 205 FRD, 206 Brother):`);
   if(!mcsRaw) return;
@@ -6783,6 +6812,62 @@ function saveToolPrice(code,val){
   localStorage.setItem('atf_tool_prices', JSON.stringify(prices));
   showToast('✅ Price saved for '+code,'ok');
   setTimeout(()=>renderPriceList(), 400);
+}
+
+
+// Shared masters are an authoritative, read-only device cache for the configured backend.
+// Existing local masters are retained separately for explicit Owner import/rollback.
+function getSharedMaster(){
+  try {
+    const cache=JSON.parse(localStorage.getItem('atf_cpc_shared_master')||'null');
+    if(typeof cpcSettings==='undefined'||!cache||cache.endpoint!==cpcSettings.sheetsUrl||!cache.master) return null;
+    return cache.master;
+  } catch(e){return null;}
+}
+function updateSharedMasterControls(){
+  const shared=!!getSharedMaster();
+  document.querySelectorAll('[data-local-master]').forEach(card=>{
+    card.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=shared);
+    card.style.opacity=shared?'.65':'';
+  });
+}
+async function refreshSharedMasters(manual=false){
+  const status=document.getElementById('sharedMasterStatus');
+  const endpoint=cpcSettings.sheetsUrl;
+  if(!endpoint){if(manual)showToast('Save the Google Sheets URL first','err');return;}
+  const timer=new AbortController(),timeout=setTimeout(()=>timer.abort(),20000);
+  try {
+    const url=new URL(endpoint);url.searchParams.set('type','master_public');url.searchParams.set('_',Date.now());
+    const res=await fetch(url.toString(),{signal:timer.signal});const data=await res.json();
+    if(data.ok!==true||data.protocol!==1||!data.published||!data.master){
+      if(getSharedMaster())throw Error('Shared masters are unavailable.');
+      if(status)status.textContent='Shared setup not activated. Existing browser masters remain in use.';
+      return;
+    }
+    if(cpcSettings.sheetsUrl!==endpoint)return;
+    // Do not replace the machine configuration while a supervisor has started a shift.
+    const drafted=!!currentShift||Object.keys(machineData).length>0||document.getElementById('tc-component')?.value;
+    if(drafted){if(status)status.textContent='New shared masters available. Finish or save your current entry, then reload the app.';return;}
+    localStorage.setItem('atf_cpc_shared_master',JSON.stringify({endpoint,revision:data.revision,master:data.master,loadedAt:new Date().toISOString()}));
+    populateSiteDropdown();populateSupervisorDropdown();refreshComponentDropdowns();updateSharedMasterControls();
+    if(status)status.textContent='Shared masters · Revision '+data.revision+' · Refreshed '+new Date().toLocaleTimeString();
+    if(manual)showToast('Shared masters refreshed','ok');
+  }catch(e){
+    if(status)status.textContent=getSharedMaster()?'Shared master refresh failed. Using the last downloaded revision; updates may be pending.':'Could not load shared masters. Existing browser setup remains in use.';
+    if(manual)showToast('Could not refresh shared masters. Check the connection.','err');
+  }finally{clearTimeout(timeout);}
+}
+function exportLocalMasters(){
+  const sites=JSON.parse(localStorage.getItem('atf_cpc_sites')||'null')||SITE_DATA;
+  const tools=getDefaultToolCodes(),saved=JSON.parse(localStorage.getItem('atf_tool_codes')||'{}');
+  Object.entries(saved).forEach(([comp,list])=>{
+    if(!tools[comp])tools[comp]=[];
+    list.forEach(t=>{if(!tools[comp].some(x=>x.code===t.code))tools[comp].push(t);});
+  });
+  const supervisors=JSON.parse(localStorage.getItem('atf_cpc_supervisors')||'null')||['Gopal Das','Gautam Tayde','Prashant','Kamlesh','Sinchal','Vijay'];
+  const file={format:'ATF-CPC-MASTERS-1',exportedAt:new Date().toISOString(),master:{sites,tools,supervisors,inactive:[]}};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(file,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='ATF_CPC_Opening_Masters.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 let _tt;
